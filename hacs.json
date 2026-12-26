@@ -1,5 +1,8 @@
 {
   "name": "S3 Compatible",
   "homeassistant": "2025.5.0",
-  "render_readme": true
+  "render_readme": true,
+  "categories": [
+    "computers_network.nas_servers",
+  ]
 }
