@@ -1,6 +1,9 @@
 {
   "domain": "s3_compatible",
   "name": "S3 Compatible",
+  "categories": [
+    "computers_network.nas_servers"
+  ],
   "codeowners": [
     "@PhantomPhoton"
   ],
@@ -12,8 +15,5 @@
   "loggers":  ["custom_components.s3_compatible"],
   "quality_scale": "bronze",
   "requirements": [],
-  "version": "2.2.0",
-  "categories": [
-    "computers_network.nas_servers"
-  ]
+  "version": "2.2.0"
 }
