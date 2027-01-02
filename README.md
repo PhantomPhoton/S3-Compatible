@@ -71,6 +71,10 @@ Notes:
 * For **Storj**, 64 MiB parts match Storj's segment size and are the most efficient choice.
 * If your backup is encrypted, Home Assistant encrypts it while uploading, so CPU speed can become the limit before your connection does.
 
+## Version updates
+
+Creating a Git tag runs the **Version bump** workflow, which increments the patch version in `custom_components/s3_compatible/manifest.json` and opens or updates a pull request. To bump a major or minor version instead, run **Actions → Version bump → Run workflow** and enter the desired higher `X.Y.Z` version. The version change is proposed as a pull request; it is not applied directly to the default branch.
+
 # My other Home Assistant custom components
 
 * [Setup Codes](https://github.com/PhantomPhoton/Setup-Codes) - Integrated database of Matter and HomeKit device Setup Codes

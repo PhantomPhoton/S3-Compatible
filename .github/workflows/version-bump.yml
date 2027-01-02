@@ -1,0 +1,88 @@
+name: Version bump
+
+on:
+  push:
+    tags:
+      - "*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Exact version to set (for example, 2.3.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: version-bump
+  cancel-in-progress: false
+
+jobs:
+  bump-version:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out default branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Calculate version
+        id: version
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REQUESTED_VERSION: ${{ inputs.version }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          manifest = Path("custom_components/s3_compatible/manifest.json")
+          text = manifest.read_text()
+          match = re.search(r'"version"\s*:\s*"([^"]+)"', text)
+          if match is None:
+              raise SystemExit("Could not find the integration version in manifest.json")
+
+          current = match.group(1)
+          pattern = r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)"
+          current_match = re.fullmatch(pattern, current)
+          if current_match is None:
+              raise SystemExit(f"Current version is not a stable X.Y.Z version: {current}")
+
+          if os.environ["EVENT_NAME"] == "workflow_dispatch":
+              new_version = os.environ["REQUESTED_VERSION"]
+              new_match = re.fullmatch(pattern, new_version)
+              if new_match is None:
+                  raise SystemExit("Requested version must use stable X.Y.Z format (for example, 2.3.0)")
+              if tuple(map(int, new_match.groups())) <= tuple(map(int, current_match.groups())):
+                  raise SystemExit(f"Requested version {new_version} must be greater than {current}")
+          else:
+              major, minor, patch = map(int, current_match.groups())
+              new_version = f"{major}.{minor}.{patch + 1}"
+
+          updated, replacements = re.subn(
+              r'("version"\s*:\s*")[^"]+(")',
+              rf"\g<1>{new_version}\g<2>",
+              text,
+              count=1,
+          )
+          if replacements != 1:
+              raise SystemExit("Could not update the integration version in manifest.json")
+          manifest.write_text(updated)
+
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write(f"version={new_version}\n")
+          PY
+
+      - name: Create version bump pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: chore/version-bump
+          commit-message: "chore: bump version to ${{ steps.version.outputs.version }}"
+          title: "chore: bump version to ${{ steps.version.outputs.version }}"
+          body: |
+            Update the integration version in `manifest.json` to `${{ steps.version.outputs.version }}`.
+
+            This pull request was created automatically by the Version bump workflow.
